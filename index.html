@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line Following &amp; Obstacle Avoiding Car | Atharva Vikas Patole</title>
+<meta name="description" content="Makerspace project at Sanjeevan University: an Arduino car that follows a line and avoids obstacles.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F4; --card:#FFFFFF; --ink:#16202A; --muted:#55616E;
+  --blue:#2446E8; --amber:#FFB400; --teal:#0E9C94; --red:#D62839; --line:#D5DBE2;
+  --head:'Bricolage Grotesque','Segoe UI',Arial,sans-serif;
+  --body:'IBM Plex Sans','Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;font-size:17px}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:5;background:rgba(238,241,244,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px}
+nav b{font-family:var(--head);font-size:18px;margin-right:auto}
+nav a{text-decoration:none;color:var(--ink);font-size:15px;font-weight:500}
+nav a:hover{color:var(--blue)}
+header{padding:56px 0 24px}
+.uni{font-weight:600;color:var(--blue);font-size:18px}
+h1{font-family:var(--head);font-weight:800;font-size:clamp(38px,7vw,76px);line-height:1.02;letter-spacing:-.02em;margin:10px 0 18px;max-width:14ch}
+.lead{max-width:60ch;font-size:19px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.meta span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:15px}
+.meta b{font-weight:600}
+.track{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:30px 0 0;padding:10px;overflow:hidden}
+.track svg{width:100%;height:auto;display:block}
+.cap{font-size:14px;color:var(--muted);padding:4px 10px 8px}
+section{padding:54px 0 8px}
+h2{font-family:var(--head);font-size:clamp(28px,4vw,40px);line-height:1.1;margin-bottom:14px;letter-spacing:-.01em}
+h3{font-family:var(--head);font-size:20px;margin:0 0 6px}
+p.sub{max-width:68ch;color:var(--muted);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card p{color:var(--muted);font-size:15.5px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:#E3E9FF;color:var(--blue);margin-bottom:10px}
+.tag.a{background:#FFF1CC;color:#7A5600}.tag.t{background:#D8F3F1;color:#066B66}
+/* simulator */
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.sim{grid-template-columns:1fr}}
+.sens{display:flex;gap:10px;margin:10px 0 18px}
+.sens button{flex:1;padding:16px 0;border-radius:12px;border:2px solid var(--ink);background:#fff;font:600 16px var(--body);cursor:pointer;color:var(--ink)}
+.sens button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sens button small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.out{background:var(--ink);color:#fff;border-radius:14px;padding:20px}
+.out h3{color:#fff}
+.out .act{font-family:var(--head);font-size:30px;font-weight:800;color:var(--amber);margin:4px 0 10px;min-height:38px}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--teal);transition:width .25s}
+.bar span{width:52px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+th{background:#E3E8EE;font-weight:600}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+pre{background:var(--ink);color:#E8EDF2;border-radius:14px;padding:20px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.steps{display:grid;gap:14px;counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 62px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.dl a{display:block;background:var(--blue);color:#fff;text-decoration:none;border-radius:14px;padding:18px;font-weight:600}
+.dl a small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.dl a:hover{background:#1A35BF}
+footer{margin-top:64px;background:var(--ink);color:#C9D2DB;padding:36px 0;font-size:15px}
+footer b{color:#fff}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>LF-OA Car</b>
+<a href="#about">About</a><a href="#demo">Try the logic</a><a href="#build">Build</a></div></nav>
+
+<header class="wrap">
+  <div class="uni">Sanjeevan University &middot; Academic Year 2026-27</div>
+  <h1>Line Following &amp; Obstacle Avoiding Car</h1>
+  <p class="lead">A small Arduino robot car that stays on a black line, and when something blocks the way, stops, looks around and drives past it before finding the line again. Built as a Makerspace project.</p>
+  <div class="meta">
+    <span><b>Student:</b> Atharva Vikas Patole</span>
+    <span><b>PRN:</b> 2126 UMEM 1109</span>
+    <span><b>Project type:</b> Makerspace (individual)</span>
+  </div>
+  <div class="track">
+    <svg viewBox="0 0 800 270" role="img" aria-label="Animation of the car following a black line and steering around an amber obstacle">
+      <path id="line" d="M20 230H220C300 230 330 90 400 90H600C670 90 690 220 780 220" fill="none" stroke="#16202A" stroke-width="14" stroke-linecap="round"/>
+      <path d="M20 230H220C300 230 330 90 400 90H600C670 90 690 220 780 220" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
+      <rect x="455" y="68" width="50" height="44" rx="6" fill="#FFB400" stroke="#7A5600" stroke-width="2"/>
+      <text x="480" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#16202A">BOX</text>
+      <path d="M430 90C445 90 450 40 490 40H530C560 40 560 90 590 90" fill="none" stroke="#2446E8" stroke-width="2" stroke-dasharray="6 6"/>
+      <text x="492" y="26" font-size="13" fill="#2446E8" font-weight="600">detour around obstacle</text>
+      <text x="40" y="256" font-size="13" fill="#55616E">black line</text>
+      <g>
+        <animateMotion dur="9s" repeatCount="indefinite" rotate="auto"
+          path="M20 230H220C300 230 330 90 400 90L430 90C445 90 450 40 490 40L530 40C560 40 560 90 590 90H600C670 90 690 220 780 220"/>
+        <rect x="-16" y="-10" width="32" height="20" rx="4" fill="#2446E8"/>
+        <rect x="-12" y="-13" width="9" height="4" rx="1" fill="#16202A"/><rect x="-12" y="9" width="9" height="4" rx="1" fill="#16202A"/>
+        <rect x="6" y="-13" width="9" height="4" rx="1" fill="#16202A"/><rect x="6" y="9" width="9" height="4" rx="1" fill="#16202A"/>
+        <rect x="14" y="-5" width="5" height="10" rx="2" fill="#FFB400"/>
+        <circle cx="13" cy="-7" r="1.8" fill="#D62839"/><circle cx="13" cy="0" r="1.8" fill="#D62839"/><circle cx="13" cy="7" r="1.8" fill="#D62839"/>
+      </g>
+    </svg>
+    <div class="cap">The car follows the line with three IR sensors and uses an ultrasonic sensor to spot obstacles.</div>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="about">
+  <h2>What the project does</h2>
+  <p class="sub">The car solves two everyday robot problems in one build: staying on a path, and not hitting things. It is a small model of how warehouse robots and automated guided vehicles move.</p>
+  <div class="grid">
+    <div class="card"><span class="tag">Goal 1</span><h3>Follow a line</h3><p>Three infrared sensors under the front read the black line. The Arduino compares them and steers the two motors to keep the line in the middle.</p></div>
+    <div class="card"><span class="tag a">Goal 2</span><h3>Avoid obstacles</h3><p>An ultrasonic sensor on a servo measures the distance ahead. Under 15 cm the car stops, scans left and right, and goes around the object.</p></div>
+    <div class="card"><span class="tag t">Goal 3</span><h3>Made in the Makerspace</h3><p>The chassis is laser-cut from acrylic and the brackets are 3D printed, so the car is light and easy to rebuild.</p></div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Try the car&rsquo;s decision logic</h2>
+  <p class="sub">Tap the sensors to mark which ones can see the black line, then move the distance slider. The panel shows what the Arduino tells the motors to do.</p>
+  <div class="sim">
+    <div class="card">
+      <h3>IR sensors</h3>
+      <div class="sens" id="sens">
+        <button aria-pressed="false" data-i="0">Left<small>off line</small></button>
+        <button aria-pressed="true" data-i="1">Centre<small>on line</small></button>
+        <button aria-pressed="false" data-i="2">Right<small>off line</small></button>
+      </div>
+      <h3>Obstacle distance: <span id="dv">60</span> cm</h3>
+      <input id="dist" type="range" min="2" max="100" value="60" aria-label="Obstacle distance in centimetres">
+    </div>
+    <div class="out" aria-live="polite">
+      <h3>Car action</h3>
+      <div class="act" id="act">Forward</div>
+      <div class="bar"><span>Left</span><i id="ml" style="width:0"></i></div>
+      <div class="bar"><span>Right</span><i id="mr" style="width:0"></i></div>
+      <p id="why" style="font-size:14.5px;color:#C9D2DB;margin-top:10px"></p>
+    </div>
+  </div>
+</section>
+
+<section id="build">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Read.</b> Three IR sensors report 1 on black and 0 on white. The ultrasonic sensor reports distance in centimetres.</li>
+    <li><b>Check for obstacles first.</b> If the distance is under 15 cm, the car stops, the servo turns the sensor left then right, and the car turns towards the clearer side.</li>
+    <li><b>Detour.</b> The car drives a short arc around the object, and searches for the line with its sensors.</li>
+    <li><b>Follow the line.</b> Once a sensor sees black again, the car goes back to normal line following.</li>
+  </ol>
+
+  <h2 style="margin-top:44px">Parts used</h2>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Role</th></tr>
+    <tr><td>Arduino Uno</td><td>The brain: reads sensors and decides</td></tr>
+    <tr><td>3-channel IR sensor array (TCRT5000)</td><td>Detects the black line</td></tr>
+    <tr><td>HC-SR04 ultrasonic sensor + SG90 servo</td><td>Measures distance and looks left or right</td></tr>
+    <tr><td>L298N motor driver + 2 BO gear motors</td><td>Drives the left and right wheels</td></tr>
+    <tr><td>2 &times; 18650 cells with holder</td><td>Power supply (7.4 V)</td></tr>
+    <tr><td>Laser-cut acrylic base and top deck</td><td>Chassis</td></tr>
+    <tr><td>3D-printed PLA brackets</td><td>Sensor, servo and battery mounts</td></tr>
+  </table></div>
+
+  <h2 style="margin-top:44px">Core program</h2>
+  <pre>int L = digitalRead(IR_L), C = digitalRead(IR_C), R = digitalRead(IR_R);
+long d = readDistanceCm();
+
+if (d &lt; 15)                 avoidObstacle();   // stop, scan, detour
+else if (C &amp;&amp; !L &amp;&amp; !R)      forward();
+else if (L &amp;&amp; !R)           turnLeft();
+else if (R &amp;&amp; !L)           turnRight();
+else if (L &amp;&amp; C &amp;&amp; R)       stopCar();         // junction or end
+else                       searchLine();      // turn toward last seen side</pre>
+</section>
+
+<section>
+  <h2>Making and results</h2>
+  <div class="grid">
+    <div class="card"><span class="tag">3D printing</span><h3>PLA brackets</h3><p>Four printed parts hold the sensor array, ultrasonic servo, battery and motors in the right place.</p></div>
+    <div class="card"><span class="tag a">Laser cutting</span><h3>Acrylic chassis</h3><p>A 3 mm acrylic base and top deck were cut from one drawing, with slots for motors and wiring.</p></div>
+    <div class="card"><span class="tag t">Result</span><h3>Reliable on a test track</h3><p>The car stays on a 2 cm black line, stops about 15 cm from a box, and rejoins the line after going around it.</p></div>
+  </div>
+  <h2 style="margin-top:44px">Future scope</h2>
+  <p class="sub">PID control for smoother turns, a Bluetooth app to change speed and distance, an OLED screen for live sensor values, and a gripper arm to carry small loads along the line.</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <p><b>Atharva Vikas Patole</b> &middot; PRN 2126 UMEM 1109</p>
+  <p>Sanjeevan University &middot; Academic Year 2026-27 &middot; Makerspace Project</p>
+</div></footer>
+
+<script>
+(function(){
+  var s=[0,1,0], btns=document.querySelectorAll('#sens button');
+  var act=document.getElementById('act'), ml=document.getElementById('ml'), mr=document.getElementById('mr'), why=document.getElementById('why');
+  var dist=document.getElementById('dist'), dv=document.getElementById('dv');
+  function show(a,l,r,w){act.textContent=a;ml.style.width=Math.abs(l)*1.4+'px';mr.style.width=Math.abs(r)*1.4+'px';
+    ml.style.background=l<0?'#D62839':'#0E9C94';mr.style.background=r<0?'#D62839':'#0E9C94';why.textContent=w;}
+  function update(){
+    btns.forEach(function(b,i){b.setAttribute('aria-pressed',s[i]?'true':'false');b.querySelector('small').textContent=s[i]?'on line':'off line';});
+    var d=+dist.value; dv.textContent=d;
+    if(d<15){show('Avoid obstacle',0,0,'Too close. Stop, scan left and right with the servo, then detour toward the clear side.');return;}
+    var k=s.join('');
+    var t={'010':['Forward',80,80,'Line is centred.'],'101':['Forward',80,80,'Line is between the outer sensors.'],
+      '110':['Gentle left',30,80,'Line drifted left, slow the left wheel.'],'100':['Sharp left',-40,80,'Line is far left, turn on the spot.'],
+      '011':['Gentle right',80,30,'Line drifted right, slow the right wheel.'],'001':['Sharp right',80,-40,'Line is far right, turn on the spot.'],
+      '111':['Stop',0,0,'Junction or finish line.'],'000':['Search line',50,-50,'Line lost. Turn toward the side where it was last seen.']}[k];
+    show(t[0],t[1],t[2],t[3]);
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.i;s[i]=s[i]?0:1;update();});});
+  dist.addEventListener('input',update); update();
+})();
+</script>
+</body>
+</html>
